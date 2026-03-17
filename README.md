@@ -129,7 +129,7 @@ Fingerprint Checker intercepts and analyzes device fingerprint data from major a
 ### Docker (Recommended)
 
 ```bash
-git clone https://github.com/mazamaka/ipqs-checker.git
+git clone https://github.com/mazamakasa/ipqs-checker.git
 cd ipqs-checker
 
 # Configure environment
@@ -356,7 +356,7 @@ mypy app/ --strict
 
 **Maksym Babenko**
 
-[![GitHub](https://img.shields.io/badge/GitHub-mazamaka-181717?logo=github)](https://github.com/mazamaka)
+[![GitHub](https://img.shields.io/badge/GitHub-mazamakasa-181717?logo=github)](https://github.com/mazamakasa)
 [![Telegram](https://img.shields.io/badge/Telegram-@Mazamaka-2CA5E0?logo=telegram)](https://t.me/Mazamaka)
 
 ## License

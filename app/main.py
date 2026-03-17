@@ -13,19 +13,23 @@ from pathlib import Path
 from typing import Optional
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Depends
-from fastapi.responses import HTMLResponse, JSONResponse, FileResponse, StreamingResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import (
+    HTMLResponse,
+    JSONResponse,
+    FileResponse,
+    StreamingResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from sqlmodel.ext.asyncio.session import AsyncSession
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 
 # App imports
 from app.config import SETTINGS
-from app.db import db, get_db
+from app.db import db
 from app.services import profile_service, check_service
 from app.admin import admin_router
 from app.utils import get_country_by_timezone
@@ -34,7 +38,7 @@ from app.utils import get_country_by_timezone
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S"
+    datefmt="%Y-%m-%d %H:%M:%S",
 )
 logger = logging.getLogger(__name__)
 
@@ -93,7 +97,6 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 # CORS for extension (limited to known origins)
 ALLOWED_ORIGINS = [
     "https://check.maxbob.xyz",
-    "https://check-ipqs.farm-mafia.cash",  # legacy domain
     "http://localhost:8000",
     "http://127.0.0.1:8000",
 ]
@@ -115,6 +118,7 @@ if STATIC_DIR.exists():
 
 class IPQSLog(BaseModel):
     """IPQS result for logging"""
+
     fraud_chance: Optional[int] = None
     ip_address: Optional[str] = None
     country: Optional[str] = None
@@ -227,7 +231,7 @@ async def download_chrome_extension():
     return StreamingResponse(
         zip_buffer,
         media_type="application/zip",
-        headers={"Content-Disposition": "attachment; filename=ipqs-checker-chrome.zip"}
+        headers={"Content-Disposition": "attachment; filename=ipqs-checker-chrome.zip"},
     )
 
 
@@ -245,9 +249,11 @@ async def download_firefox_extension():
 
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
         for file_path in ext_dir.rglob("*"):
-            if (file_path.is_file() and
-                not file_path.name.startswith(".") and
-                file_path.suffix.lower() not in exclude_ext):
+            if (
+                file_path.is_file()
+                and not file_path.name.startswith(".")
+                and file_path.suffix.lower() not in exclude_ext
+            ):
                 arcname = file_path.relative_to(ext_dir)
                 zf.write(file_path, arcname)
 
@@ -256,7 +262,9 @@ async def download_firefox_extension():
     return StreamingResponse(
         zip_buffer,
         media_type="application/x-xpinstall",
-        headers={"Content-Disposition": "attachment; filename=ipqs-checker-firefox.xpi"}
+        headers={
+            "Content-Disposition": "attachment; filename=ipqs-checker-firefox.xpi"
+        },
     )
 
 
@@ -282,25 +290,17 @@ async def ipqs_proxy(path: str, request: Request):
             # Patch learn.js to fix fn.fn bug
             if path == "learn.js" and b"fn.us.ipqscdn.com" in content:
                 # Replace any occurrence that might cause fn.fn
-                content = content.replace(
-                    b'fn."+"us.ipqscdn.com',
-                    b'us.ipqscdn.com'
-                )
-                content = content.replace(
-                    b"fn.us.ipqscdn.com",
-                    b"us.ipqscdn.com"
-                )
+                content = content.replace(b'fn."+"us.ipqscdn.com', b"us.ipqscdn.com")
+                content = content.replace(b"fn.us.ipqscdn.com", b"us.ipqscdn.com")
                 # Also replace in case it's building URL differently
-                content = content.replace(
-                    b'"fn."',
-                    b'""'
-                )
+                content = content.replace(b'"fn."', b'""')
 
             from fastapi.responses import Response
+
             return Response(
                 content=content,
                 media_type=content_type,
-                headers={"Access-Control-Allow-Origin": "*"}
+                headers={"Access-Control-Allow-Origin": "*"},
             )
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
@@ -313,9 +313,9 @@ async def ipqs_proxy_post(path: str, request: Request):
 
     # Get real client IP
     client_ip = (
-        request.headers.get("x-forwarded-for", "").split(",")[0].strip() or
-        request.headers.get("x-real-ip") or
-        (request.client.host if request.client else None)
+        request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        or request.headers.get("x-real-ip")
+        or (request.client.host if request.client else None)
     )
 
     try:
@@ -332,10 +332,11 @@ async def ipqs_proxy_post(path: str, request: Request):
 
             content_type = resp.headers.get("content-type", "application/json")
             from fastapi.responses import Response
+
             return Response(
                 content=resp.content,
                 media_type=content_type,
-                headers={"Access-Control-Allow-Origin": "*"}
+                headers={"Access-Control-Allow-Origin": "*"},
             )
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
@@ -388,8 +389,10 @@ def is_fingerprint_unique(canvas_hash: str, webgl_hash: str, device_id: str) -> 
 
                     # Check by canvas + webgl combination
                     if canvas_hash and webgl_hash:
-                        if (ipqs.get("canvas_hash") == canvas_hash and
-                            ipqs.get("webgl_hash") == webgl_hash):
+                        if (
+                            ipqs.get("canvas_hash") == canvas_hash
+                            and ipqs.get("webgl_hash") == webgl_hash
+                        ):
                             return False
 
                 except json.JSONDecodeError:
@@ -457,8 +460,12 @@ async def extension_report(request: Request):
         except Exception as db_error:
             logger.error(f"Error saving to database: {db_error}")
             # Fallback to file-based counting
-            visit_count = count_device_visits(device_id, guid) if (device_id or guid) else 1
-            fingerprint_unique = is_fingerprint_unique(canvas_hash, webgl_hash, device_id)
+            visit_count = (
+                count_device_visits(device_id, guid) if (device_id or guid) else 1
+            )
+            fingerprint_unique = is_fingerprint_unique(
+                canvas_hash, webgl_hash, device_id
+            )
 
         # Add visit count and uniqueness to fingerprint
         fingerprint["_visit_count"] = visit_count
@@ -477,12 +484,14 @@ async def extension_report(request: Request):
         log_entry = {
             "timestamp": datetime.utcnow().isoformat(),
             "session_id": session_id,
-            "ipqs": fingerprint
+            "ipqs": fingerprint,
         }
         with open(VISITORS_LOG, "a") as f:
             f.write(json.dumps(log_entry, ensure_ascii=False) + "\n")
 
-        logger.info(f"Received fingerprint for session {session_id}, visit #{visit_count}")
+        logger.info(
+            f"Received fingerprint for session {session_id}, visit #{visit_count}"
+        )
         return {"status": "ok"}
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=400)
@@ -502,7 +511,9 @@ async def extension_result(session_id: str):
             from sqlalchemy import select
 
             result = await db_session.execute(
-                select(Check).where(Check.session_id == session_id).order_by(Check.created_at.desc())
+                select(Check)
+                .where(Check.session_id == session_id)
+                .order_by(Check.created_at.desc())
             )
             check = result.scalar_one_or_none()
 
@@ -515,9 +526,13 @@ async def extension_result(session_id: str):
                     # IPQS format - wrap fingerprint in structure
                     response_data = {
                         "fingerprint": check.raw_response,
-                        "timestamp": check.created_at.isoformat() if check.created_at else None,
+                        "timestamp": check.created_at.isoformat()
+                        if check.created_at
+                        else None,
                         "source": check.source,
-                        "service": check.service if hasattr(check, 'service') else "ipqs",
+                        "service": check.service
+                        if hasattr(check, "service")
+                        else "ipqs",
                         "profile_id": check.profile_id,
                         "check_id": check.id,
                     }
@@ -571,8 +586,10 @@ async def extension_report_fp(request: Request):
                 "confidence": confidence,
                 "anti_detect_browser": anti_detect,
                 "suspect_score": suspect,
-                "is_bot": bot_d.get("bot", {}).get("result") == "bad" if bot_d.get("bot") else False,
-            }
+                "is_bot": bot_d.get("bot", {}).get("result") == "bad"
+                if bot_d.get("bot")
+                else False,
+            },
         }
 
         # Save to PostgreSQL for persistent storage
@@ -603,9 +620,13 @@ async def extension_report_fp(request: Request):
                     source=source,
                     guid=visitor_id,
                     ip_address=ip_data.get("address"),
-                    country=ip_data.get("geolocation", {}).get("country", {}).get("name"),
+                    country=ip_data.get("geolocation", {})
+                    .get("country", {})
+                    .get("name"),
                     city=ip_data.get("geolocation", {}).get("city", {}).get("name"),
-                    bot_status=bot_d.get("bot", {}).get("result") == "bad" if bot_d.get("bot") else None,
+                    bot_status=bot_d.get("bot", {}).get("result") == "bad"
+                    if bot_d.get("bot")
+                    else None,
                     vpn=vpn.get("result", False) if vpn else None,
                     raw_response=response_data,  # Store full response
                 )
@@ -618,7 +639,9 @@ async def extension_report_fp(request: Request):
                 profile.check_count += 1
                 profile.last_seen = datetime.utcnow()
                 profile.last_ip = ip_data.get("address")
-                profile.last_country = ip_data.get("geolocation", {}).get("country", {}).get("name")
+                profile.last_country = (
+                    ip_data.get("geolocation", {}).get("country", {}).get("name")
+                )
                 await db_session.commit()
 
                 response_data["check_id"] = check_id
@@ -645,7 +668,9 @@ async def extension_report_fp(request: Request):
             f.write(json.dumps(log_entry, ensure_ascii=False) + "\n")
 
         logger.info(f"Received Fingerprint Pro for session {session_id}")
-        logger.info(f"Visitor ID: {visitor_id}, Anti-detect: {anti_detect}, Suspect: {suspect}")
+        logger.info(
+            f"Visitor ID: {visitor_id}, Anti-detect: {anti_detect}, Suspect: {suspect}"
+        )
 
         return {"status": "ok"}
     except Exception as e:
@@ -705,7 +730,7 @@ async def extension_report_creep(request: Request):
                 "security": resistance.get("security"),
                 "mode": resistance.get("mode"),
                 "version": version,
-            }
+            },
         }
 
         # Save to PostgreSQL for persistent storage
@@ -821,7 +846,7 @@ async def extension_report_antcpt(request: Request):
                 "user_agent": user_agent[:100] if user_agent else None,
                 "gpu_vendor": webgl.get("vendor") if webgl else None,
                 "gpu_renderer": webgl.get("renderer") if webgl else None,
-            }
+            },
         }
 
         # Save to PostgreSQL for persistent storage
@@ -922,7 +947,7 @@ async def log_visitor(request: Request):
             "timestamp": datetime.utcnow().isoformat(),
             "client_ip": request.client.host if request.client else "unknown",
             "user_agent": request.headers.get("user-agent", ""),
-            "ipqs": data
+            "ipqs": data,
         }
 
         # Append to log file
@@ -983,7 +1008,9 @@ async def get_visitor_stats():
 
     return {
         "total": len(visitors),
-        "avg_fraud_score": round(sum(fraud_scores) / len(fraud_scores), 1) if fraud_scores else 0,
+        "avg_fraud_score": round(sum(fraud_scores) / len(fraud_scores), 1)
+        if fraud_scores
+        else 0,
         "max_fraud_score": max(fraud_scores) if fraud_scores else 0,
         "min_fraud_score": min(fraud_scores) if fraud_scores else 0,
         "countries": dict(sorted(countries.items(), key=lambda x: -x[1])[:10]),
