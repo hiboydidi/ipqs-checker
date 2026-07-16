@@ -11,22 +11,51 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect Python changes
+        id: changes
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            if git diff --quiet "origin/${{ github.base_ref }}...HEAD" -- app/ requirements.txt; then
+              echo "python=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "python=true" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "python=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Set up Python
+        if: steps.changes.outputs.python == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Install dependencies
+        if: steps.changes.outputs.python == 'true'
         run: |
           pip install -r requirements.txt
           pip install ruff mypy
 
       - name: Ruff check
+        if: steps.changes.outputs.python == 'true'
         run: ruff check app/
 
       - name: Ruff format check
+        if: steps.changes.outputs.python == 'true'
         run: ruff format --check app/
 
       - name: Mypy
+        if: steps.changes.outputs.python == 'true'
         run: mypy app/ --ignore-missing-imports
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test standalone extension
+        run: node --test extension-standalone/lib.test.cjs
