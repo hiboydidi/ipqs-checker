@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "IPQS Standalone IP Checker",
+  "version": "1.0.0",
+  "description": "Check the current exit IP or a specified IP with IPQualityScore without a local server.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://api.ipify.org/*",
+    "https://ipqualityscore.com/*",
+    "https://www.ipqualityscore.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "IPQS IP Checker"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

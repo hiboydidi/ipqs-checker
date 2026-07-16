@@ -30,3 +30,11 @@ jobs:
 
       - name: Mypy
         run: mypy app/ --ignore-missing-imports
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Test standalone extension
+        run: node --test extension-standalone/lib.test.cjs

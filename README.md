@@ -21,6 +21,12 @@ providing comprehensive risk assessment before production use.
 
 ---
 
+## Standalone IP Check (No Server)
+
+For private local IP reputation checks without FastAPI, PostgreSQL, Docker, or a running local service, load the Manifest V3 extension from [`extension-standalone/`](extension-standalone/). It resolves the current browser exit IP (or accepts a specified IP), calls the official IPQS IP Reputation API directly from the extension service worker, caches results for seven days, and displays account credits.
+
+This mode still uses IPQS lookup credits. The API key is entered locally and stored in `chrome.storage.local`; do not distribute a browser profile containing the saved key. See [`extension-standalone/README.md`](extension-standalone/README.md).
+
 ## What It Does
 
 Fingerprint Checker intercepts and analyzes device fingerprint data from major anti-fraud services to assess the quality of antidetect browser profiles (Octo Browser, Multilogin, GoLogin, etc.).

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>IPQS IP Checker</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { width: 380px; margin: 0; background: #f4f6f8; color: #17202a; }
+    main { padding: 16px; }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    .subtle { margin: 0 0 14px; color: #667085; font-size: 12px; }
+    .card { margin-top: 12px; padding: 12px; border: 1px solid #d8dee6; border-radius: 10px; background: white; }
+    label { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: 9px 10px; border: 1px solid #b8c1cc; border-radius: 7px; font-size: 13px; }
+    .row { display: flex; gap: 8px; margin-top: 8px; }
+    button { flex: 1; padding: 9px 10px; border: 0; border-radius: 7px; background: #1d4ed8; color: white; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #475467; }
+    button:disabled { opacity: .55; cursor: wait; }
+    #status { min-height: 18px; margin-top: 10px; color: #475467; font-size: 12px; white-space: pre-wrap; }
+    #status.error { color: #b42318; }
+    #result[hidden] { display: none; }
+    .score { display: flex; align-items: baseline; justify-content: space-between; }
+    .score strong { font-size: 34px; }
+    .badge { padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .low { background: #dcfae6; color: #067647; }
+    .medium { background: #fef0c7; color: #b54708; }
+    .high, .critical { background: #fee4e2; color: #b42318; }
+    .unknown { background: #eaecf0; color: #475467; }
+    dl { display: grid; grid-template-columns: 120px 1fr; gap: 6px 8px; margin: 12px 0 0; font-size: 12px; }
+    dt { color: #667085; }
+    dd { margin: 0; word-break: break-word; }
+    .warning { color: #b54708; font-size: 11px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>IPQS IP Checker</h1>
+  <p class="subtle">纯扩展直查，不需要本地服务器。</p>
+
+  <section class="card">
+    <label for="apiKey">IPQS API Key</label>
+    <input id="apiKey" type="password" autocomplete="off" placeholder="仅保存于 chrome.storage.local">
+    <div class="row">
+      <button id="saveKey" type="button">保存 Key</button>
+      <button id="usage" class="secondary" type="button">查看额度</button>
+    </div>
+    <p id="keyState" class="subtle"></p>
+    <p class="warning">不要把保存了 Key 的浏览器配置或扩展数据分享给其他人。</p>
+  </section>
+
+  <section class="card">
+    <label for="ipAddress">目标 IP（留空则检查当前出口 IP）</label>
+    <input id="ipAddress" inputmode="text" placeholder="例如 49.130.134.134">
+    <div class="row">
+      <button id="check" type="button">检查 IP</button>
+      <button id="refresh" class="secondary" type="button">强制刷新</button>
+    </div>
+    <div id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section id="result" class="card" hidden>
+    <div class="score">
+      <div><span>Fraud Score</span><br><strong id="fraudScore">-</strong></div>
+      <span id="riskLevel" class="badge unknown">unknown</span>
+    </div>
+    <dl id="details"></dl>
+  </section>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>
